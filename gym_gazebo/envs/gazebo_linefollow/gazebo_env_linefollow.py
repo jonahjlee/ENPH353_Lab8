@@ -6,6 +6,7 @@ import rospy
 import roslaunch
 import time
 import numpy as np
+from numpy.typing import NDArray
 
 from cv_bridge import CvBridge, CvBridgeError
 from gym import utils, spaces
@@ -59,7 +60,7 @@ class Gazebo_Linefollow_Env(gazebo_env.GazeboEnv):
         state = [0, 0, 0]
         done = False
 
-        # TODO: Analyze the cv_image and compute the state array and
+        # Done: Analyze the cv_image and compute the state array and
         # episode termination condition.
         #
         # The state array is a list of 3 elements indicating where in the
@@ -74,6 +75,14 @@ class Gazebo_Linefollow_Env(gazebo_env.GazeboEnv):
         #
         # You can use the self.timeout variable to keep track of which frames
         # have no line detected.
+
+        x, y = self.find_line(cv_image)
+
+        w = cv_image.shape[0]
+
+        width_frac = x / w
+        bin_idx = math.floor(NUM_BINS * width_frac)
+        state[bin_idx] = 1
 
         return state, done
 
@@ -176,3 +185,52 @@ class Gazebo_Linefollow_Env(gazebo_env.GazeboEnv):
         state, done = self.process_image(data)
 
         return state
+
+    @staticmethod
+    def get_x_indices_on_line(image: NDArray, row_idx: int) -> np.ndarray:
+        """
+        Produces an array which has the x-index for pixels on the line,
+        and zero otherwise
+        """
+        red_channel_threshold: int = 80
+
+        sample_row = image[row_idx]  # Dimension is (cols, rows)
+        red_channel = sample_row[:, 2]  # Note: OpenCV uses BGR
+
+        x_indices = np.indices(red_channel.shape)[0]
+        indices_on_line = x_indices[red_channel < red_channel_threshold]
+
+        return indices_on_line
+
+    @staticmethod
+    def find_line(image: NDArray) -> tuple[int, int]:
+        """Locate the line in a frame from raw_video_feed.mp4
+
+        Aims to find a point on the line at a consistent height in the image,
+        near the bottom of the frame.
+
+        Args:
+            image: Frame in which to find a point on the line
+
+        Returns:
+            (x, y) coordinates of a point on the line
+
+        Raises:
+            ValueError: If the line is not found in the bottom 30 image rows
+        """
+        image_height: int = image.shape[0]
+        sample_row_idx: int = image_height - 30
+
+        indices_on_line = Gazebo_Linefollow_Env.get_x_indices_on_line(image, sample_row_idx)
+
+        # If the line is not found, move down in the image
+        while len(indices_on_line) == 0:
+            sample_row_idx += 1
+            indices_on_line = Gazebo_Linefollow_Env.get_x_indices_on_line(image, sample_row_idx)
+            if sample_row_idx == (image_height - 1):
+                raise ValueError("Line not found in image!")
+
+        x: int = int(indices_on_line.mean())
+        y: int = sample_row_idx
+
+        return x, y

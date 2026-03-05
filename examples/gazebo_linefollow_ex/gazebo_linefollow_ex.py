@@ -77,7 +77,7 @@ if __name__ == '__main__':
 
             env._flush(force=True)
 
-            if not(done):
+            if not done:
                 state = nextState
             else:
                 last_time_steps = numpy.append(last_time_steps, [int(i + 1)])
@@ -86,7 +86,7 @@ if __name__ == '__main__':
         print("===== Completed episode {}".format(x))
 
         if highest_episode_reward < epsiode_total_reward:
-                highest_episode_reward = epsiode_total_reward
+            highest_episode_reward = epsiode_total_reward
 
         if (x > 0) and (x % 5 == 0):
             qlearn.saveQ("QValues")
@@ -94,12 +94,14 @@ if __name__ == '__main__':
 
         m, s = divmod(int(time.time() - start_time), 60)
         h, m = divmod(m, 60)
-        print ("Starting EP: " + str(x+1) +
-               " - [alpha: " + str(round(qlearn.alpha, 2)) +
-               " - gamma: " + str(round(qlearn.gamma, 2)) +
-               " - epsilon: " + str(round(qlearn.epsilon, 2)) +
-               "] - Reward: " + str(epsiode_total_reward) +
-               "     Time: %d:%02d:%02d" % (h, m, s))
+        print(
+            "Starting EP: " + str(x+1) +
+            " - [alpha: " + str(round(qlearn.alpha, 2)) +
+            " - gamma: " + str(round(qlearn.gamma, 2)) +
+            " - epsilon: " + str(round(qlearn.epsilon, 2)) +
+            "] - Reward: " + str(epsiode_total_reward) +
+            "     Time: %d:%02d:%02d" % (h, m, s)
+        )
 
     # Github table content
     print ("\n|"+str(total_episodes)+"|"+str(qlearn.alpha)+"|" +
