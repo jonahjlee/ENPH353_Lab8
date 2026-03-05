@@ -46,12 +46,12 @@ if __name__ == '__main__':
 
     start_time = time.time()
     total_episodes = 10000
-    highest_reward = 0
+    highest_episode_reward = 0
 
     for x in range(total_episodes):
         done = False
 
-        cumulated_reward = 0  # Should going forward give more reward then L/R?
+        epsiode_total_reward = 0  # Should going forward give more reward then L/R?
 
         if qlearn.epsilon > 0.05:
             qlearn.epsilon *= epsilon_discount
@@ -73,7 +73,7 @@ if __name__ == '__main__':
 
             qlearn.learn(state, action, reward, nextState)
 
-            cumulated_reward += reward
+            epsiode_total_reward += reward
 
             env._flush(force=True)
 
@@ -85,8 +85,8 @@ if __name__ == '__main__':
 
         print("===== Completed episode {}".format(x))
 
-        if highest_reward < cumulated_reward:
-                highest_reward = cumulated_reward
+        if highest_episode_reward < epsiode_total_reward:
+                highest_episode_reward = epsiode_total_reward
 
         if (x > 0) and (x % 5 == 0):
             qlearn.saveQ("QValues")
@@ -98,13 +98,13 @@ if __name__ == '__main__':
                " - [alpha: " + str(round(qlearn.alpha, 2)) +
                " - gamma: " + str(round(qlearn.gamma, 2)) +
                " - epsilon: " + str(round(qlearn.epsilon, 2)) +
-               "] - Reward: " + str(cumulated_reward) +
+               "] - Reward: " + str(epsiode_total_reward) +
                "     Time: %d:%02d:%02d" % (h, m, s))
 
     # Github table content
     print ("\n|"+str(total_episodes)+"|"+str(qlearn.alpha)+"|" +
            str(qlearn.gamma)+"|"+str(initial_epsilon)+"*" +
-           str(epsilon_discount)+"|"+str(highest_reward) + "| PICTURE |")
+           str(epsilon_discount)+"|"+str(highest_episode_reward) + "| PICTURE |")
 
     l = last_time_steps.tolist()
     l.sort()
