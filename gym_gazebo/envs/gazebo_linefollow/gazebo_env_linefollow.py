@@ -56,13 +56,9 @@ class Gazebo_Linefollow_Env(gazebo_env.GazeboEnv):
 
         # cv2.imshow("raw", cv_image)
 
-        NUM_BINS = 3
-        state = [0, 0, 0]
-        done = False
-
         # Done: Analyze the cv_image and compute the state array and
         # episode termination condition.
-        #
+        #D: A
         # The state array is a list of 3 elements indicating where in the
         # image the line is:
         # i.e.
@@ -76,15 +72,21 @@ class Gazebo_Linefollow_Env(gazebo_env.GazeboEnv):
         # You can use the self.timeout variable to keep track of which frames
         # have no line detected.
 
-        x, y = self.find_line(cv_image)
+        NUM_BINS = 3
+        state = [0, 0, 0]
 
-        w = cv_image.shape[0]
+        try:
+            x, y = self.find_line(cv_image)
+        except ValueError:
+            return [0, 0, 0], True # No line found!
 
-        width_frac = x / w
+        w = cv_image.shape[1]
+
+        width_frac = x / (w + 1)  # Add 1 to w so we do not get exactly 1.00
         bin_idx = math.floor(NUM_BINS * width_frac)
         state[bin_idx] = 1
 
-        return state, done
+        return state, False
 
     def _seed(self, seed=None):
         self.np_random, seed = seeding.np_random(seed)
@@ -95,7 +97,7 @@ class Gazebo_Linefollow_Env(gazebo_env.GazeboEnv):
         try:
             self.unpause()
         except (rospy.ServiceException) as e:
-            print ("/gazebo/unpause_physics service call failed")
+            print("/gazebo/unpause_physics service call failed")
 
         self.episode_history.append(action)
 
@@ -187,7 +189,7 @@ class Gazebo_Linefollow_Env(gazebo_env.GazeboEnv):
         return state
 
     @staticmethod
-    def get_x_indices_on_line(image: NDArray, row_idx: int) -> np.ndarray:
+    def get_x_indices_on_line(image: NDArray, row_idx: int) -> NDArray:
         """
         Produces an array which has the x-index for pixels on the line,
         and zero otherwise
@@ -203,7 +205,7 @@ class Gazebo_Linefollow_Env(gazebo_env.GazeboEnv):
         return indices_on_line
 
     @staticmethod
-    def find_line(image: NDArray) -> tuple[int, int]:
+    def find_line(image: NDArray) -> tuple:
         """Locate the line in a frame from raw_video_feed.mp4
 
         Aims to find a point on the line at a consistent height in the image,

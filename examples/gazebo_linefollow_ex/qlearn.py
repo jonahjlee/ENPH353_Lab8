@@ -1,6 +1,6 @@
 import random
 import pickle
-
+import numpy as np
 
 class QLearn:
     def __init__(self, actions, epsilon, alpha, gamma):
@@ -15,7 +15,8 @@ class QLearn:
         Load the Q state-action values from a pickle file.
         '''
         
-        # TODO: Implement loading Q values from pickle file.
+        with open(filename, 'rb') as f:
+            self.q = pickle.load(f)
 
         print("Loaded file: {}".format(filename+".pickle"))
 
@@ -23,9 +24,18 @@ class QLearn:
         '''
         Save the Q state-action values in a pickle file.
         '''
-        # TODO: Implement saving Q values to pickle and CSV files.
+
+        with open(filename, 'wb') as f:
+            pickle.dump(self.q, f)
 
         print("Wrote to file: {}".format(filename+".pickle"))
+
+    def getMaxQAction(self, state):
+        '''
+        @brief returns the action for a given state that maximizes Q
+        '''
+        qs = [self.getQ(state, action) for action in self.actions]
+        return self.actions[np.argmax(qs)] # TODO: randomly select max if equal
 
     def getQ(self, state, action):
         '''
@@ -33,6 +43,12 @@ class QLearn:
             missing
         '''
         return self.q.get((state, action), 0.0)
+    
+    def getMaxQ(self, state):
+        '''
+        @brief returns maximum possible Q for any action in a given state
+        '''
+        return self.q.get((state, self.getMaxQAction(state)), 0.0)
 
     def chooseAction(self, state, return_q=False):
         '''
@@ -52,9 +68,17 @@ class QLearn:
         # NOTE: if return_q is set to True return (action, q) instead of
         #       just action
 
-        # THE NEXT LINES NEED TO BE MODIFIED TO MATCH THE REQUIREMENTS ABOVE 
+        if self.epsilon > random.random():
+            # random action
+            selected_action = random.choice(self.actions)
+        else:
+            # greedy action
+            selected_action = self.getMaxQAction(state)
 
-        return self.actions[1]
+        if return_q:
+            return selected_action, self.getQ(state, selected_action)
+    
+        return selected_action
 
     def learn(self, state1, action1, reward, state2):
         '''
@@ -75,4 +99,9 @@ class QLearn:
 
         # THE NEXT LINES NEED TO BE MODIFIED TO MATCH THE REQUIREMENTS ABOVE
 
-        self.q[(state1,action1)] = reward
+        if self.q.get((state1,action1)) is None:
+            self.q[(state1,action1)] = 0
+
+        self.q[(state1,action1)] += self.alpha * (
+            reward + self.gamma*self.getMaxQ(state2) - self.q[(state1,action1)]
+        )
