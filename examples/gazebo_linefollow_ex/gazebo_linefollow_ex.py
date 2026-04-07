@@ -35,14 +35,15 @@ if __name__ == '__main__':
 
     last_time_steps = numpy.ndarray(0)
 
-    qlearn = qlearn.QLearn(actions=range(env.action_space.n),
+    qlearn = qlearn.QLearn(actions=env.actions,
                            alpha=0.2, gamma=0.8, epsilon=0.9)
 
-    # qlearn.loadQ("QValues_A+")
+    qlearn.loadQ("QValues_aggressive")
 
     initial_epsilon = qlearn.epsilon
 
-    epsilon_discount = 0.99#0.9986
+    epsilon_discount = 0.99
+    alpha_discount = 0.98
 
     start_time = time.time()
     total_episodes = 10000
@@ -55,6 +56,8 @@ if __name__ == '__main__':
 
         if qlearn.epsilon > 0.05:
             qlearn.epsilon *= epsilon_discount
+        if qlearn.alpha > 0.01:
+            qlearn.alpha *= alpha_discount
 
         observation = env.reset()
         state = ','.join(map(str, observation))
@@ -88,7 +91,7 @@ if __name__ == '__main__':
         if highest_episode_reward < epsiode_total_reward:
             highest_episode_reward = epsiode_total_reward
 
-        if (x > 0) and (x % 5 == 0):
+        if (x > 0):
             qlearn.saveQ("QValues")
             plotter.plot(env)
 

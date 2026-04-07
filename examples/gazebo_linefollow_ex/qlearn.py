@@ -8,7 +8,7 @@ class QLearn:
         self.epsilon = epsilon  # exploration constant
         self.alpha = alpha      # discount constant
         self.gamma = gamma      # discount factor
-        self.actions = actions
+        self.actions: list = actions
 
     def loadQ(self, filename):
         '''

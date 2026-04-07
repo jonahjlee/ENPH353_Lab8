@@ -18,6 +18,21 @@ from sensor_msgs.msg import Image
 from time import sleep
 
 from gym.utils import seeding
+from enum import Enum
+
+import random
+
+class Action(Enum):
+    FAST_FORWARD  = 1
+    SLOW_FORWARD  = 2
+    FORWARD_LEFT  = 3
+    FORWARD_RIGHT = 4
+    STOP_LEFT     = 5
+    STOP_RIGHT    = 6
+
+    @classmethod
+    def random(cls):
+        return random.choice(list(cls))
 
 
 class Gazebo_Linefollow_Env(gazebo_env.GazeboEnv):
@@ -29,10 +44,17 @@ class Gazebo_Linefollow_Env(gazebo_env.GazeboEnv):
         self.vel_pub = rospy.Publisher('/cmd_vel', Twist, queue_size=1)
         self.unpause = rospy.ServiceProxy('/gazebo/unpause_physics', Empty)
         self.pause = rospy.ServiceProxy('/gazebo/pause_physics', Empty)
-        self.reset_proxy = rospy.ServiceProxy('/gazebo/reset_world',
-                                              Empty)
+        self.reset_proxy = rospy.ServiceProxy('/gazebo/reset_world', Empty)
 
-        self.action_space = spaces.Discrete(3)  # F,L,R
+        self.actions = [
+            Action.FAST_FORWARD,
+            Action.SLOW_FORWARD,
+            Action.FORWARD_LEFT,
+            Action.FORWARD_RIGHT,
+            Action.STOP_LEFT,
+            Action.STOP_RIGHT,
+        ]
+
         self.reward_range = (-np.inf, np.inf)
         self.episode_history = []
 
@@ -103,15 +125,26 @@ class Gazebo_Linefollow_Env(gazebo_env.GazeboEnv):
 
         vel_cmd = Twist()
 
-        if action == 0:  # FORWARD
-            vel_cmd.linear.x = 0.4
+        if action == Action.FAST_FORWARD:
+            vel_cmd.linear.x = 0.5
             vel_cmd.angular.z = 0.0
-        elif action == 1:  # LEFT
+        elif action == Action.SLOW_FORWARD:
+            vel_cmd.linear.x = 0.3
+            vel_cmd.angular.z = 0.0
+        elif action == Action.FORWARD_LEFT:
+            vel_cmd.linear.x = 0.3
+            vel_cmd.angular.z = 0.5
+        elif action == Action.FORWARD_RIGHT:
+            vel_cmd.linear.x = 0.3
+            vel_cmd.angular.z = -0.5
+        elif action == Action.STOP_LEFT:
             vel_cmd.linear.x = 0.0
             vel_cmd.angular.z = 0.5
-        elif action == 2:  # RIGHT
+        elif action == Action.STOP_RIGHT:
             vel_cmd.linear.x = 0.0
             vel_cmd.angular.z = -0.5
+        else:
+            raise ValueError("Unexpected action!")
 
         self.vel_pub.publish(vel_cmd)
 
@@ -134,12 +167,16 @@ class Gazebo_Linefollow_Env(gazebo_env.GazeboEnv):
 
         # Set the rewards for your action
         if not done:
-            if action == 0:  # FORWARD
+            if action == Action.FAST_FORWARD:
                 reward = 4
-            elif action == 1:  # LEFT
-                reward = 2
+            elif action == Action.SLOW_FORWARD:
+                reward = 3
+            elif action in (Action.FORWARD_LEFT, Action.FORWARD_RIGHT):
+                reward = 3
+            elif action in (Action.STOP_LEFT, Action.STOP_RIGHT):
+                reward = -0.01
             else:
-                reward = 2  # RIGHT
+                raise ValueError("Unexpected action!")
         else:
             reward = -200
 
